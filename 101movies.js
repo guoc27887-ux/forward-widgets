@@ -11,13 +11,21 @@
 WidgetMetadata = {
   id: "forward.101movies",
   title: "101Movies",
-  version: "1.0.0",
+  version: "1.1.0",
   requiredVersion: "0.0.1",
   description: "101Movies 影视源：热门与年度新片榜单、搜索，详情页选集，点播自动换源",
   author: "Sahil",
   site: "https://101movies.cc",
   detailCacheDuration: 300,
   modules: [
+    {
+      id: "loadResource",
+      title: "加载资源",
+      functionName: "loadResource",
+      type: "stream",
+      cacheDuration: 0,
+      params: [],
+    },
     {
       id: "trendingMovie",
       title: "热门电影",
@@ -306,6 +314,7 @@ async function mLoadVodDetail(mt, tid) {
         id: "movie:" + tid + ":0:" + i,
         type: "url",
         title: String(eps[i].name || "正片"),
+        videoUrl: String(eps[i].url || ""),
         link: "play:movie:" + tid + ":0:" + i,
       });
     }
@@ -325,6 +334,7 @@ async function mLoadVodDetail(mt, tid) {
           id: "tv:" + tid + ":" + s + ":" + j,
           type: "url",
           title: "第" + s + "季 " + String(seps[j].name || "第" + (j + 1) + "集"),
+          videoUrl: String(seps[j].url || ""),
           link: "play:tv:" + tid + ":" + s + ":" + j,
         });
       }
@@ -339,6 +349,7 @@ async function mLoadVodDetail(mt, tid) {
     posterPath: d.poster_path ? M101_IMG + d.poster_path : "",
     backdropPath: d.backdrop_path ? M101_IMG + d.backdrop_path : "",
     description: desc,
+    videoUrl: mt === "movie" && episodeItems.length ? episodeItems[0].videoUrl : undefined,
     link: "vod:" + mt + ":" + tid,
     episodeItems: episodeItems,
   };
@@ -390,6 +401,31 @@ async function loadDetail(link) {
     return null;
   } catch (error) {
     console.error("[loadDetail] 失败:", error.message || error);
+    throw error;
+  }
+}
+
+// 起播时动态解析播放地址：客户端点播某集时调用，params 携带该集的 link/id 上下文。
+// 逐源探测同一集，返回第一个能播的地址（详情里预填的 videoUrl 只是第一个源，未探测）。
+async function loadResource(params) {
+  params = params || {};
+  try {
+    var link = String(params.link || params.id || "");
+    var parts = link.split(":");
+    if (parts[0] !== "play" || (parts[1] !== "movie" && parts[1] !== "tv") || !parts[2]) {
+      throw new Error("缺少播放参数（link=" + link + "）");
+    }
+    var item = await mLoadPlay(parts[1], parts[2], Number(parts[3] || 0), Number(parts[4] || 0));
+    return [
+      {
+        name: "101Movies",
+        url: item.videoUrl,
+        customHeaders: mHeaders(),
+        playerType: "system",
+      },
+    ];
+  } catch (error) {
+    console.error("[loadResource] 失败:", error.message || error);
     throw error;
   }
 }

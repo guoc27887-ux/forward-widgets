@@ -10,7 +10,7 @@
 WidgetMetadata = {
   id: "forward.feikuai",
   title: "飞快TV",
-  version: "1.0.0",
+  version: "1.1.0",
   requiredVersion: "0.0.1",
   description: "飞快TV影视源：电影、剧集、综艺、动漫分类浏览与搜索，详情页选集播放",
   author: "Sahil",
@@ -52,6 +52,14 @@ WidgetMetadata = {
         { name: "typeId", title: "类型", type: "constant", value: "4" },
         { name: "page", title: "页码", type: "page" },
       ],
+    },
+    {
+      id: "loadResource",
+      title: "加载资源",
+      functionName: "loadResource",
+      type: "stream",
+      cacheDuration: 0,
+      params: [],
     },
   ],
   search: {
@@ -386,6 +394,30 @@ async function loadDetail(link) {
     return null;
   } catch (error) {
     console.error("[loadDetail] 失败:", error.message || error);
+    throw error;
+  }
+}
+
+// 起播时动态解析播放地址：客户端点播某集时调用，params 携带该集的 link/id 上下文
+async function loadResource(params) {
+  params = params || {};
+  try {
+    var link = String(params.link || params.id || "");
+    var cid = "";
+    if (link.indexOf("play:") === 0) cid = link.slice(5);
+    else if (/^\d+-\d+-\d+$/.test(link)) cid = link;
+    if (!cid) throw new Error("缺少播放参数（link=" + link + "）");
+    var item = await fkLoadPlay(cid);
+    return [
+      {
+        name: "飞快TV",
+        url: item.videoUrl,
+        customHeaders: fkHeaders(),
+        playerType: "system",
+      },
+    ];
+  } catch (error) {
+    console.error("[loadResource] 失败:", error.message || error);
     throw error;
   }
 }
