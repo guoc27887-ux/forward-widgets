@@ -11,14 +11,14 @@
 WidgetMetadata = {
   id: "forward.catbridge",
   title: "猫源桥接",
-  version: "1.0.0",
+  version: "1.1.0",
   requiredVersion: "0.0.1",
   description: "桥接猫源（CatPawOpen）服务：在全局参数填服务地址与站点名，即可在 Forward 里浏览、搜索与播放",
   author: "Sahil",
   site: "https://github.com/jianbin0428/catvod",
   detailCacheDuration: 300,
   globalParams: [
-    { name: "server", title: "猫源服务地址", type: "input", value: "http://127.0.0.1:9988" },
+    { name: "server", title: "猫源服务地址", type: "input", value: "https://cat-bridge.guoc27887-793.workers.dev" },
     { name: "site", title: "站点名（spider）", type: "input", value: "guazi" },
   ],
   modules: [
@@ -69,7 +69,7 @@ function cbBase(params) {
     if (!server) server = String(Widget.storage.get("cb_server") || "");
     if (!site) site = String(Widget.storage.get("cb_site") || "");
   } catch (e) {}
-  if (!server) server = "http://127.0.0.1:9988";
+  if (!server) server = "https://cat-bridge.guoc27887-793.workers.dev";
   if (!site) site = "guazi";
   return server.replace(/\/+$/, "") + "/spider/" + site + "/3";
 }
