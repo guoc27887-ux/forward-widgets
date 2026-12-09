@@ -11,7 +11,7 @@
 WidgetMetadata = {
   id: "forward.catbridge",
   title: "猫源桥接",
-  version: "1.1.0",
+  version: "1.1.1",
   requiredVersion: "0.0.1",
   description: "桥接猫源（CatPawOpen）服务：在全局参数填服务地址与站点名，即可在 Forward 里浏览、搜索与播放",
   author: "Sahil",
@@ -120,7 +120,14 @@ async function loadHome(params) {
   try {
     if (Number(params.page || 1) > 1) return [];
     var data = await cbPost(params, "home", {});
-    return cbMapList(data.list);
+    var items = cbMapList(data.list);
+    if (!items.length && Array.isArray(data.class) && data.class.length) {
+      // 部分站点（如苹果、橘汁）首页不带推荐列表，改用第一个分类的第一页顶上
+      var tid = String(data.class[0].type_id || "1");
+      var cat = await cbPost(params, "category", { id: tid, page: 1 });
+      items = cbMapList(cat.list);
+    }
+    return items;
   } catch (error) {
     console.error("[loadHome] 失败:", error.message || error);
     throw error;
